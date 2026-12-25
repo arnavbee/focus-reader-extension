@@ -255,37 +255,18 @@ function chunkText(text, maxChars = 200) {
     return [text.trim()];
   }
 
-  // Split into sentences using a regex that captures the punctuation and spaces
+  // Break only where whitespace follows sentence punctuation (plus any closing quote
+  // or bracket). Splitting on the gaps, rather than matching the sentences, means a
+  // full stop inside "3.14" or "example.com" can never cause text to be skipped.
   const sentences = [];
-  const regex = /[^.!?]+[.!?]+(?:\s+|$)/g;
-  let match;
-  let lastIndex = 0;
-
-  while ((match = regex.exec(text)) !== null) {
-    const s = match[0].trim();
-    // If the previous sentence was just a number (like "1."), prepend it to this sentence instead of keeping it separate
-    if (sentences.length > 0 && sentences[sentences.length - 1].match(/^\d+\.$/)) {
-      sentences[sentences.length - 1] = sentences[sentences.length - 1] + " " + s;
+  for (const s of text.trim().split(/(?<=[.!?]["'”’)\]]*)\s+/)) {
+    // If the previous sentence was just a number (like "1."), keep it with this one
+    const last = sentences.length - 1;
+    if (last >= 0 && /^\d+\.$/.test(sentences[last])) {
+      sentences[last] += " " + s;
     } else {
       sentences.push(s);
     }
-    lastIndex = regex.lastIndex;
-  }
-
-  // If there's remaining text at the end without punctuation, capture it
-  if (lastIndex < text.length) {
-    const remaining = text.substring(lastIndex).trim();
-    if (remaining) {
-      if (sentences.length > 0 && sentences[sentences.length - 1].match(/^\d+\.$/)) {
-        sentences[sentences.length - 1] = sentences[sentences.length - 1] + " " + remaining;
-      } else {
-        sentences.push(remaining);
-      }
-    }
-  }
-
-  if (sentences.length === 0) {
-    sentences.push(text.trim());
   }
 
   const chunks = [];
